@@ -1,0 +1,586 @@
+{% extends "base.html" %}
+
+{% block title %}课表 - AI Study Assistant{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .schedule-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+
+    .schedule-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .schedule-header h3 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #374151;
+        margin: 0;
+    }
+
+    .schedule-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .schedule-table th,
+    .schedule-table td {
+        border: 1px solid #e5e7eb;
+        padding: 8px;
+        text-align: center;
+        vertical-align: top;
+    }
+
+    .schedule-table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .schedule-table th:first-child {
+        background: #374151;
+        width: 80px;
+        position: sticky;
+        left: 0;
+        z-index: 1;
+    }
+
+    .schedule-cell {
+        height: 70px;
+        position: relative;
+        background: #f9fafb;
+    }
+
+    .course-item {
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        border-radius: 6px;
+        padding: 6px;
+        font-size: 12px;
+        color: white;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.2s;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    .course-item:hover {
+        transform: scale(1.02);
+        z-index: 10;
+    }
+
+    .course-name {
+        font-weight: 600;
+        margin-bottom: 2px;
+    }
+
+    .course-info {
+        opacity: 0.9;
+        font-size: 11px;
+    }
+
+    .period-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: #4b5563;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        transform: rotate(180deg);
+        margin: 0 auto;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .modal-header .btn-close {
+        color: white;
+    }
+
+    .color-picker {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .color-option {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.2s;
+    }
+
+    .color-option:hover {
+        transform: scale(1.1);
+    }
+
+    .color-option.selected {
+        border-color: #374151;
+        transform: scale(1.15);
+    }
+
+    .day-select,
+    .period-select {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .day-option,
+    .period-option {
+        padding: 6px 12px;
+        border-radius: 6px;
+        border: 1px solid #d1d5db;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: white;
+    }
+
+    .day-option:hover,
+    .period-option:hover {
+        background: #e0e7ff;
+        border-color: #667eea;
+    }
+
+    .day-option.selected,
+    .period-option.selected {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+    }
+
+    .empty-hint {
+        text-align: center;
+        color: #9ca3af;
+        padding: 40px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="schedule-card">
+    <div class="schedule-header">
+        <h3><i class="bi bi-calendar-week me-2"></i>我的课表</h3>
+        <button class="btn btn-primary" onclick="openCourseModal()">
+            <i class="bi bi-plus me-1"></i> 添加课程
+        </button>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="schedule-table">
+            <thead>
+                <tr>
+                    <th>节次</th>
+                    <th>星期一</th>
+                    <th>星期二</th>
+                    <th>星期三</th>
+                    <th>星期四</th>
+                    <th>星期五</th>
+                    <th>星期六</th>
+                    <th>星期日</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for period in range(1, 13) %}
+                <tr>
+                    <td class="bg-gray-100 font-medium"><span class="period-label">{{ period }}节</span></td>
+                    {% for day in range(1, 8) %}
+                    <td class="schedule-cell" id="cell-{{ day }}-{{ period }}">
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="schedule-card">
+    <h3><i class="bi bi-list-ul me-2"></i>课程列表</h3>
+    <div id="course-list" class="space-y-2">
+    </div>
+</div>
+
+<div class="modal fade" id="courseModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">添加课程</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="courseForm">
+                    <input type="hidden" id="courseId">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">课程名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="courseName" required placeholder="请输入课程名称">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">教师</label>
+                        <input type="text" class="form-control" id="courseTeacher" placeholder="请输入教师姓名">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">教室</label>
+                        <input type="text" class="form-control" id="courseClassroom" placeholder="请输入教室位置">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">星期 <span class="text-danger">*</span></label>
+                        <div class="day-select" id="daySelect">
+                            <div class="day-option" data-value="1">周一</div>
+                            <div class="day-option" data-value="2">周二</div>
+                            <div class="day-option" data-value="3">周三</div>
+                            <div class="day-option" data-value="4">周四</div>
+                            <div class="day-option" data-value="5">周五</div>
+                            <div class="day-option" data-value="6">周六</div>
+                            <div class="day-option" data-value="7">周日</div>
+                        </div>
+                        <input type="hidden" id="courseDay" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">节次 <span class="text-danger">*</span></label>
+                        <div class="period-select" id="startPeriodSelect">
+                            {% for p in range(1, 13) %}
+                            <div class="period-option" data-value="{{ p }}">{{ p }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="text-center text-muted mt-2">开始节次</div>
+                        <input type="hidden" id="courseStartPeriod" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="period-select" id="endPeriodSelect">
+                            {% for p in range(1, 13) %}
+                            <div class="period-option" data-value="{{ p }}">{{ p }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="text-center text-muted mt-2">结束节次</div>
+                        <input type="hidden" id="courseEndPeriod" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">颜色</label>
+                        <div class="color-picker">
+                            {% set colors = ['#667eea', '#43e97b', '#4facfe', '#fa709a', '#fee140', '#a8edea', '#fed6e3', '#ff9a9e'] %}
+                            {% for color in colors %}
+                            <div class="color-option" data-value="{{ color }}" style="background: {{ color }};" {% if color == '#667eea' %}class="selected"{% endif %}></div>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" id="courseColor" value="#667eea">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">备注</label>
+                        <textarea class="form-control" id="courseRemark" rows="2" placeholder="备注信息"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveCourse()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let courses = [];
+    const dayNames = ['', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+    const colors = ['#667eea', '#43e97b', '#4facfe', '#fa709a', '#fee140', '#a8edea', '#fed6e3', '#ff9a9e'];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCourses();
+        initColorPicker();
+        initDaySelect();
+        initPeriodSelect();
+    });
+
+    function loadCourses() {
+        fetch('/api/courses')
+            .then(response => response.json())
+            .then(data => {
+                courses = data;
+                renderSchedule();
+                renderCourseList();
+            })
+            .catch(error => console.error('加载课程失败:', error));
+    }
+
+    function renderSchedule() {
+        for (let day = 1; day <= 7; day++) {
+            for (let period = 1; period <= 12; period++) {
+                const cell = document.getElementById(`cell-${day}-${period}`);
+                if (cell) {
+                    cell.innerHTML = '';
+                }
+            }
+        }
+
+        courses.forEach(course => {
+            const numCells = course.end_period - course.start_period + 1;
+            
+            for (let p = course.start_period; p <= course.end_period; p++) {
+                const cell = document.getElementById(`cell-${course.day_of_week}-${p}`);
+                if (!cell) continue;
+                
+                const courseEl = document.createElement('div');
+                courseEl.className = 'course-item';
+                courseEl.style.background = course.color;
+                courseEl.style.height = 'calc(100% - 8px)';
+                courseEl.style.top = '4px';
+                courseEl.style.zIndex = 5;
+                
+                if (p === course.start_period) {
+                    courseEl.innerHTML = `
+                        <div class="course-name">${course.name}</div>
+                        <div class="course-info">${course.classroom || '无教室'}</div>
+                        <div class="course-info">${course.teacher || '无教师'}</div>
+                    `;
+                    courseEl.style.borderRadius = '6px';
+                    if (numCells > 1) {
+                        courseEl.style.borderBottomLeftRadius = '0';
+                        courseEl.style.borderBottomRightRadius = '0';
+                    }
+                } else if (p === course.end_period) {
+                    courseEl.style.borderRadius = '6px';
+                    courseEl.style.borderTopLeftRadius = '0';
+                    courseEl.style.borderTopRightRadius = '0';
+                } else {
+                    courseEl.style.borderRadius = '0';
+                }
+                
+                courseEl.onclick = () => editCourse(course);
+                cell.appendChild(courseEl);
+            }
+        });
+    }
+
+    function renderCourseList() {
+        const list = document.getElementById('course-list');
+        if (courses.length === 0) {
+            list.innerHTML = '<div class="empty-hint">暂无课程，点击上方「添加课程」按钮添加</div>';
+            return;
+        }
+
+        list.innerHTML = courses.map(course => `
+            <div class="d-flex items-center justify-between p-3 bg-gray-50 rounded-lg" style="border-left: 4px solid ${course.color};">
+                <div>
+                    <div class="font-medium">${course.name}</div>
+                    <div class="text-sm text-gray-500">
+                        ${dayNames[course.day_of_week]} 第${course.start_period}-${course.end_period}节
+                        ${course.teacher ? `| ${course.teacher}` : ''}
+                        ${course.classroom ? `| ${course.classroom}` : ''}
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button class="btn btn-sm btn-outline-primary" onclick="editCourse(${JSON.stringify(course)})">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteCourse(${course.id})">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function openCourseModal(course = null) {
+        const modal = new bootstrap.Modal(document.getElementById('courseModal'));
+        const form = document.getElementById('courseForm');
+        const title = document.getElementById('modalTitle');
+
+        form.reset();
+        document.getElementById('courseId').value = '';
+        document.getElementById('courseColor').value = '#667eea';
+
+        if (course) {
+            title.textContent = '编辑课程';
+            document.getElementById('courseId').value = course.id;
+            document.getElementById('courseName').value = course.name;
+            document.getElementById('courseTeacher').value = course.teacher;
+            document.getElementById('courseClassroom').value = course.classroom;
+            document.getElementById('courseDay').value = course.day_of_week;
+            document.getElementById('courseStartPeriod').value = course.start_period;
+            document.getElementById('courseEndPeriod').value = course.end_period;
+            document.getElementById('courseColor').value = course.color;
+            document.getElementById('courseRemark').value = course.remark;
+
+            updateDaySelect(course.day_of_week);
+            updatePeriodSelect('start', course.start_period);
+            updatePeriodSelect('end', course.end_period);
+            updateColorPicker(course.color);
+        } else {
+            title.textContent = '添加课程';
+        }
+
+        modal.show();
+    }
+
+    function editCourse(course) {
+        openCourseModal(course);
+    }
+
+    function saveCourse() {
+        const id = document.getElementById('courseId').value;
+        const data = {
+            name: document.getElementById('courseName').value,
+            teacher: document.getElementById('courseTeacher').value,
+            classroom: document.getElementById('courseClassroom').value,
+            day_of_week: parseInt(document.getElementById('courseDay').value),
+            start_period: parseInt(document.getElementById('courseStartPeriod').value),
+            end_period: parseInt(document.getElementById('courseEndPeriod').value),
+            color: document.getElementById('courseColor').value,
+            remark: document.getElementById('courseRemark').value
+        };
+
+        if (!data.day_of_week || !data.start_period || !data.end_period) {
+            alert('请选择星期和节次');
+            return;
+        }
+
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `/api/courses/${id}` : '/api/courses';
+
+        fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                bootstrap.Modal.getInstance(document.getElementById('courseModal')).hide();
+                loadCourses();
+                showToast('success', id ? '课程更新成功' : '课程添加成功');
+            } else {
+                alert(result.error || '操作失败');
+            }
+        })
+        .catch(error => {
+            console.error('保存失败:', error);
+            alert('保存失败，请重试');
+        });
+    }
+
+    function deleteCourse(id) {
+        if (!confirm('确定要删除这门课程吗？')) {
+            return;
+        }
+
+        fetch(`/api/courses/${id}`, { method: 'DELETE' })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    loadCourses();
+                    showToast('success', '课程删除成功');
+                } else {
+                    alert(result.error || '删除失败');
+                }
+            })
+            .catch(error => {
+                console.error('删除失败:', error);
+                alert('删除失败，请重试');
+            });
+    }
+
+    function initColorPicker() {
+        document.querySelectorAll('.color-option').forEach(el => {
+            el.addEventListener('click', () => {
+                document.querySelectorAll('.color-option').forEach(e => e.classList.remove('selected'));
+                el.classList.add('selected');
+                document.getElementById('courseColor').value = el.dataset.value;
+            });
+        });
+    }
+
+    function updateColorPicker(color) {
+        document.querySelectorAll('.color-option').forEach(el => {
+            el.classList.toggle('selected', el.dataset.value === color);
+        });
+    }
+
+    function initDaySelect() {
+        document.querySelectorAll('#daySelect .day-option').forEach(el => {
+            el.addEventListener('click', () => {
+                document.querySelectorAll('#daySelect .day-option').forEach(e => e.classList.remove('selected'));
+                el.classList.add('selected');
+                document.getElementById('courseDay').value = el.dataset.value;
+            });
+        });
+    }
+
+    function updateDaySelect(day) {
+        document.querySelectorAll('#daySelect .day-option').forEach(el => {
+            el.classList.toggle('selected', parseInt(el.dataset.value) === day);
+        });
+    }
+
+    function initPeriodSelect() {
+        ['start', 'end'].forEach(type => {
+            document.querySelectorAll(`#${type}PeriodSelect .period-option`).forEach(el => {
+                el.addEventListener('click', () => {
+                    document.querySelectorAll(`#${type}PeriodSelect .period-option`).forEach(e => e.classList.remove('selected'));
+                    el.classList.add('selected');
+                    document.getElementById(`course${type.charAt(0).toUpperCase() + type.slice(1)}Period`).value = el.dataset.value;
+                });
+            });
+        });
+    }
+
+    function updatePeriodSelect(type, period) {
+        document.querySelectorAll(`#${type}PeriodSelect .period-option`).forEach(el => {
+            el.classList.toggle('selected', parseInt(el.dataset.value) === period);
+        });
+    }
+
+    function showToast(type, message) {
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type} border-0`;
+        toast.style.position = 'fixed';
+        toast.style.top = '20px';
+        toast.style.right = '20px';
+        toast.style.zIndex = '9999';
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        `;
+        document.body.appendChild(toast);
+        
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+        
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+</script>
+{% endblock %}

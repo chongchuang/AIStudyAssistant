@@ -1,0 +1,655 @@
+{% extends "base.html" %}
+
+{% block title %}AI Study Assistant - 学习计划{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .plan-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .plan-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+
+    .plan-header h2 {
+        font-size: 22px;
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .add-btn {
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s;
+        display: flex;
+        align-items: center;
+    }
+
+    .add-btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .plan-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+        padding: 20px;
+        margin-bottom: 16px;
+        transition: box-shadow 0.3s;
+    }
+
+    .plan-card:hover {
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .plan-card.completed {
+        opacity: 0.7;
+    }
+
+    .plan-card.completed .plan-title {
+        text-decoration: line-through;
+        color: #94a3b8;
+    }
+
+    .plan-header-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .plan-checkbox {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2px solid #cbd5e1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 16px;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: all 0.3s;
+    }
+
+    .plan-checkbox:hover {
+        border-color: #667eea;
+    }
+
+    .plan-checkbox.checked {
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        border-color: transparent;
+    }
+
+    .plan-title {
+        flex: 1;
+        font-size: 16px;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 0;
+    }
+
+    .plan-meta {
+        display: flex;
+        align-items: center;
+        margin-left: 40px;
+        font-size: 14px;
+        color: #64748b;
+    }
+
+    .plan-meta span {
+        margin-right: 20px;
+        display: flex;
+        align-items: center;
+    }
+
+    .plan-meta span i {
+        margin-right: 6px;
+    }
+
+    .plan-description {
+        margin-left: 40px;
+        font-size: 14px;
+        color: #64748b;
+        margin-top: 8px;
+        line-height: 1.5;
+    }
+
+    .plan-actions {
+        display: flex;
+        align-items: center;
+        margin-left: 40px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .action-btn {
+        padding: 6px 14px;
+        border: none;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        margin-right: 10px;
+    }
+
+    .edit-btn {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .edit-btn:hover {
+        background: #e2e8f0;
+        color: #334155;
+    }
+
+    .delete-btn {
+        background: #fee2e2;
+        color: #ef4444;
+    }
+
+    .delete-btn:hover {
+        background: #fecaca;
+        color: #dc2626;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #94a3b8;
+    }
+
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 16px;
+        color: #cbd5e1;
+    }
+
+    .empty-state h3 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 8px;
+    }
+
+    .empty-state p {
+        font-size: 14px;
+        margin-bottom: 0;
+    }
+
+    .modal-content {
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #f1f5f9;
+        border-radius: 12px 12px 0 0 !important;
+    }
+
+    .modal-header h5 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .modal-body {
+        padding: 24px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 8px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.3s;
+    }
+
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-control textarea {
+        resize: vertical;
+        min-height: 80px;
+    }
+
+    .modal-footer {
+        background: #f8fafc;
+        border-top: 1px solid #f1f5f9;
+        border-radius: 0 0 12px 12px !important;
+        padding: 16px 24px;
+    }
+
+    .modal-btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .modal-btn-cancel {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .modal-btn-cancel:hover {
+        background: #e2e8f0;
+    }
+
+    .modal-btn-save {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .modal-btn-save:hover {
+        transform: translateY(-2px);
+    }
+
+    .modal-btn-save:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .modal-btn-danger {
+        background: #ef4444;
+        color: white;
+    }
+
+    .modal-btn-danger:hover {
+        background: #dc2626;
+    }
+
+    .toast-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+    }
+
+    .toast {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        padding: 12px 20px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(100px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    .toast.success {
+        border-left: 4px solid #43e97b;
+    }
+
+    .toast.error {
+        border-left: 4px solid #ef4444;
+    }
+
+    .toast i {
+        margin-right: 10px;
+        font-size: 18px;
+    }
+
+    .toast.success i {
+        color: #43e97b;
+    }
+
+    .toast.error i {
+        color: #ef4444;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="plan-container">
+    <div class="plan-header">
+        <div>
+            <h2><i class="bi bi-calendar-check me-2"></i>学习计划</h2>
+            <p class="text-sm text-secondary mt-1">管理你的学习任务和目标</p>
+        </div>
+        <button class="add-btn" onclick="openAddModal()">
+            <i class="bi bi-plus me-2"></i>添加计划
+        </button>
+    </div>
+
+    <div id="planList">
+    </div>
+
+    <div class="empty-state" id="emptyState" style="display: none;">
+        <i class="bi bi-calendar-x"></i>
+        <h3>暂无学习计划</h3>
+        <p>点击上方按钮添加你的第一个学习计划吧！</p>
+    </div>
+</div>
+
+<div class="modal" id="planModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">添加学习计划</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="planId">
+                <div class="form-group">
+                    <label for="planTitle">计划标题 *</label>
+                    <input type="text" class="form-control" id="planTitle" placeholder="请输入计划标题">
+                </div>
+                <div class="form-group">
+                    <label for="planDescription">计划描述</label>
+                    <textarea class="form-control" id="planDescription" placeholder="请输入计划描述（可选）"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="planCategory">计划分类</label>
+                    <select class="form-control" id="planCategory">
+                        <option value="学习">学习</option>
+                        <option value="工作">工作</option>
+                        <option value="阅读">阅读</option>
+                        <option value="运动">运动</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="form-group">
+                            <label for="planDate">计划日期 *</label>
+                            <input type="date" class="form-control" id="planDate">
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-group">
+                            <label for="planTime">计划时间</label>
+                            <input type="time" class="form-control" id="planTime">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="modal-btn modal-btn-cancel" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="modal-btn modal-btn-save" onclick="savePlan()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除这个学习计划吗？此操作无法撤销。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="modal-btn modal-btn-cancel" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="modal-btn modal-btn-danger" onclick="confirmDelete()">删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let deletePlanId = null;
+    let planModal = null;
+    let deleteModal = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        planModal = new bootstrap.Modal(document.getElementById('planModal'));
+        deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        loadPlans();
+        
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('planDate').value = today;
+    });
+
+    async function loadPlans() {
+        try {
+            const response = await fetch('/api/study-plans');
+            const plans = await response.json();
+            
+            const planList = document.getElementById('planList');
+            const emptyState = document.getElementById('emptyState');
+            
+            planList.innerHTML = '';
+            
+            if (plans.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            plans.forEach(plan => {
+                const card = document.createElement('div');
+                card.className = 'plan-card' + (plan.completed ? ' completed' : '');
+                card.dataset.id = plan.id;
+                
+                card.innerHTML = `
+                    <div class="plan-header-row">
+                        <div class="plan-checkbox${plan.completed ? ' checked' : ''}" onclick="toggleComplete(${plan.id})">
+                            ${plan.completed ? '<i class="bi bi-check" style="color: white; font-size: 14px;"></i>' : ''}
+                        </div>
+                        <span class="plan-title">${escapeHtml(plan.title)}</span>
+                    </div>
+                    ${plan.description ? `<div class="plan-description">${escapeHtml(plan.description)}</div>` : ''}
+                    <div class="plan-meta">
+                        <span><i class="bi bi-calendar"></i>${plan.plan_date}</span>
+                        ${plan.plan_time ? `<span><i class="bi bi-clock"></i>${plan.plan_time}</span>` : ''}
+                    </div>
+                    <div class="plan-actions">
+                        <button class="action-btn edit-btn" onclick="openEditModal(${plan.id})">
+                            <i class="bi bi-pencil me-1"></i>编辑
+                        </button>
+                        <button class="action-btn delete-btn" onclick="openDeleteModal(${plan.id})">
+                            <i class="bi bi-trash me-1"></i>删除
+                        </button>
+                    </div>
+                `;
+                
+                planList.appendChild(card);
+            });
+        } catch (error) {
+            showToast('加载计划失败', 'error');
+        }
+    }
+
+    function openAddModal() {
+        document.getElementById('modalTitle').textContent = '添加学习计划';
+        document.getElementById('planId').value = '';
+        document.getElementById('planTitle').value = '';
+        document.getElementById('planDescription').value = '';
+        document.getElementById('planCategory').value = '学习';
+        document.getElementById('planDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('planTime').value = '';
+        planModal.show();
+    }
+
+    async function openEditModal(planId) {
+        try {
+            const response = await fetch('/api/study-plans');
+            const plans = await response.json();
+            const plan = plans.find(p => p.id === planId);
+            
+            if (!plan) {
+                showToast('计划不存在', 'error');
+                return;
+            }
+            
+            document.getElementById('modalTitle').textContent = '编辑学习计划';
+            document.getElementById('planId').value = plan.id;
+            document.getElementById('planTitle').value = plan.title;
+            document.getElementById('planDescription').value = plan.description;
+            document.getElementById('planCategory').value = plan.category || '学习';
+            document.getElementById('planDate').value = plan.plan_date;
+            document.getElementById('planTime').value = plan.plan_time;
+            planModal.show();
+        } catch (error) {
+            showToast('加载计划失败', 'error');
+        }
+    }
+
+    async function savePlan() {
+        const id = document.getElementById('planId').value;
+        const title = document.getElementById('planTitle').value.trim();
+        const description = document.getElementById('planDescription').value.trim();
+        const category = document.getElementById('planCategory').value;
+        const planDate = document.getElementById('planDate').value;
+        const planTime = document.getElementById('planTime').value;
+        
+        if (!title) {
+            showToast('请输入计划标题', 'error');
+            return;
+        }
+        
+        if (!planDate) {
+            showToast('请选择计划日期', 'error');
+            return;
+        }
+        
+        const data = { title, description, category, plan_date: planDate, plan_time: planTime };
+        
+        try {
+            let response;
+            if (id) {
+                response = await fetch(`/api/study-plans/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            } else {
+                response = await fetch('/api/study-plans', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            }
+            
+            const result = await response.json();
+            
+            if (result.error) {
+                showToast(result.error, 'error');
+            } else {
+                showToast(id ? '计划更新成功' : '计划添加成功', 'success');
+                planModal.hide();
+                loadPlans();
+            }
+        } catch (error) {
+            showToast('保存失败', 'error');
+        }
+    }
+
+    async function toggleComplete(planId) {
+        try {
+            const response = await fetch(`/api/study-plans/${planId}/complete`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            
+            const result = await response.json();
+            
+            if (result.error) {
+                showToast(result.error, 'error');
+            } else {
+                loadPlans();
+            }
+        } catch (error) {
+            showToast('操作失败', 'error');
+        }
+    }
+
+    function openDeleteModal(planId) {
+        deletePlanId = planId;
+        deleteModal.show();
+    }
+
+    async function confirmDelete() {
+        if (!deletePlanId) return;
+        
+        try {
+            const response = await fetch(`/api/study-plans/${deletePlanId}`, {
+                method: 'DELETE'
+            });
+            
+            const result = await response.json();
+            
+            if (result.error) {
+                showToast(result.error, 'error');
+            } else {
+                showToast('计划删除成功', 'success');
+                deleteModal.hide();
+                loadPlans();
+            }
+        } catch (error) {
+            showToast('删除失败', 'error');
+        }
+        
+        deletePlanId = null;
+    }
+
+    function showToast(message, type) {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + type;
+        
+        const icon = type === 'success' ? 'bi-check-circle' : 'bi-exclamation-circle';
+        toast.innerHTML = `<i class="bi ${icon}"></i><span>${message}</span>`;
+        
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+</script>
+{% endblock %}

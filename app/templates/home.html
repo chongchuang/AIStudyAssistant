@@ -1,0 +1,503 @@
+{% extends "base.html" %}
+
+{% block title %}AI Study Assistant - 首页{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+
+    .header-title h1 {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .header-title p {
+        font-size: 14px;
+        color: #64748b;
+        margin-bottom: 0;
+    }
+
+    .card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-header {
+        background: white;
+        border-bottom: 1px solid #f1f5f9;
+        border-radius: 12px 12px 0 0 !important;
+        padding: 16px 20px;
+        font-weight: 600;
+        color: #1e293b;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .stat-card {
+        text-align: center;
+        padding: 24px;
+    }
+
+    .stat-card .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 16px;
+        font-size: 24px;
+    }
+
+    .stat-card .stat-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .stat-card .stat-label {
+        font-size: 14px;
+        color: #64748b;
+        margin-top: 4px;
+    }
+
+    .progress-item {
+        margin-bottom: 16px;
+    }
+
+    .progress-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .progress-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        font-size: 14px;
+    }
+
+    .progress-header .course-name {
+        color: #334155;
+        font-weight: 500;
+    }
+
+    .progress-header .progress-percent {
+        color: #64748b;
+    }
+
+    .progress-bar-custom {
+        height: 8px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        overflow: hidden;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.6s ease;
+    }
+
+    .plan-item {
+        display: flex;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .plan-item:last-child {
+        border-bottom: none;
+    }
+
+    .plan-time {
+        width: 80px;
+        font-size: 13px;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .plan-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 12px;
+        flex-shrink: 0;
+    }
+
+    .plan-content {
+        flex: 1;
+    }
+
+    .plan-title {
+        font-size: 14px;
+        font-weight: 500;
+        color: #1e293b;
+        margin-bottom: 2px;
+    }
+
+    .plan-desc {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .note-item {
+        padding: 16px;
+        background: #f8fafc;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        transition: background 0.3s;
+    }
+
+    .note-item:hover {
+        background: #f1f5f9;
+    }
+
+    .note-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 4px;
+    }
+
+    .note-meta {
+        font-size: 12px;
+        color: #94a3b8;
+    }
+
+    .ai-assistant-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-align: center;
+        padding: 32px;
+    }
+
+    .ai-assistant-card h3 {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .ai-assistant-card p {
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 14px;
+        margin-bottom: 20px;
+    }
+
+    .btn-primary-gradient {
+        background: white;
+        color: #667eea;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: transform 0.2s;
+    }
+
+    .btn-primary-gradient:hover {
+        transform: translateY(-2px);
+    }
+
+    .course-card {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 12px;
+        transition: transform 0.2s;
+    }
+
+    .course-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header">
+    <div class="header-title">
+        <h1>欢迎回来，{{ user.username }}</h1>
+        <p>今天是个学习的好日子！继续加油 💪</p>
+    </div>
+    <div class="header-date">
+        <span class="text-secondary">{{ today_date }}</span>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert" style="margin-bottom: 24px;">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                <i class="bi bi-calendar-week"></i>
+            </div>
+            <div class="stat-value">{{ today_course_count or 0 }}</div>
+            <div class="stat-label">今日课程</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white;">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-value">{{ today_completed_count or 0 }}</div>
+            <div class="stat-label">已完成</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white;">
+                <i class="bi bi-clock"></i>
+            </div>
+            <div class="stat-value">{{ today_duration_hours or 0 }}h</div>
+            <div class="stat-label">学习时长</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white;">
+                <i class="bi bi-award"></i>
+            </div>
+            <div class="stat-value">{{ completion_rate or 0 }}%</div>
+            <div class="stat-label">完成率</div>
+        </div>
+    </div>
+</div>
+
+{% if today_courses %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-calendar-week me-2"></i>今日课表</span>
+                <a href="{{ url_for('schedule') }}" class="text-sm text-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for course in today_courses %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="course-card" style="border-left: 4px solid {{ course.color }};">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold">{{ course.name }}</div>
+                                    <div class="text-sm text-muted">
+                                        第{{ course.start_period }}-{{ course.end_period }}节
+                                        {% if course.classroom %}
+                                        | {{ course.classroom }}
+                                        {% endif %}
+                                    </div>
+                                    {% if course.teacher %}
+                                    <div class="text-sm text-muted">
+                                        <i class="bi bi-person"></i> {{ course.teacher }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <span class="badge" style="background: {{ course.color }}; color: white;">{{ course.start_period }}-{{ course.end_period }}节</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-calendar-check me-2"></i>今日学习计划</span>
+                <a href="{{ url_for('study_plan') }}" class="text-sm text-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if today_plans %}
+                    {% for plan in today_plans %}
+                        <div class="plan-item">
+                            <div class="plan-time">{{ plan.plan_time or '待定' }}</div>
+                            <div class="plan-dot" style="background: {{ '#43e97b' if plan.completed else '#667eea' }};"></div>
+                            <div class="plan-content">
+                                <div class="plan-title{% if plan.completed %} text-secondary{% endif %}">{{ plan.title }}</div>
+                                <div class="plan-desc">{{ plan.description or '无描述' }}</div>
+                            </div>
+                            {% if plan.completed %}
+                                <span class="text-success"><i class="bi bi-check-circle"></i></span>
+                            {% else %}
+                                <span class="text-secondary"><i class="bi bi-circle"></i></span>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-secondary py-4">
+                        <i class="bi bi-calendar-x me-2"></i>今日暂无学习计划
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <span><i class="bi bi-graph-up me-2"></i>学习进度</span>
+                <a href="{{ url_for('statistics') }}" class="text-sm text-primary">详细进度</a>
+            </div>
+            <div class="card-body">
+                {% if progress_data %}
+                    {% for item in progress_data %}
+                        <div class="progress-item">
+                            <div class="progress-header">
+                                <span class="course-name">{{ item.name }}</span>
+                                <span class="progress-percent">{{ item.completed }}/{{ item.total }}</span>
+                            </div>
+                            <div class="progress-bar-custom">
+                                <div class="progress-bar-fill" style="width: {{ item.rate }}%; background: linear-gradient(90deg, #667eea, #764ba2);"></div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-secondary py-4">
+                        <i class="bi bi-bar-chart-line me-2"></i>暂无学习进度数据
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <span><i class="bi bi-journal-text me-2"></i>我的笔记</span>
+                <a href="{{ url_for('notes') }}" class="text-sm text-primary">管理笔记</a>
+            </div>
+            <div class="card-body">
+                {% if recent_notes %}
+                    {% for note in recent_notes %}
+                        <div class="note-item">
+                            <div class="note-title">{{ note.title }}</div>
+                            <div class="note-meta">{{ note.updated_at.strftime('%Y-%m-%d') }} · {{ note.category }}分类</div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-secondary py-2">
+                        <i class="bi bi-journal-x me-2"></i>暂无笔记
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card ai-assistant-card">
+            <h3><i class="bi bi-chat-dots me-2"></i>AI 学习助手</h3>
+            <p>遇到问题？随时向 AI 助手提问，获得专业解答</p>
+            <a href="{{ url_for('ai_assistant') }}" class="btn btn-primary-gradient">
+                <i class="bi bi-message-square-text me-2"></i>开始对话
+            </a>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <span><i class="bi bi-clipboard-data me-2"></i>数据统计</span>
+                <a href="{{ url_for('statistics') }}" class="text-sm text-primary">详细统计</a>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-6 text-center">
+                        <div class="fs-3 fw-bold" style="color: #667eea;">{{ study_days or 0 }}</div>
+                        <div class="text-xs text-secondary">学习天数</div>
+                    </div>
+                    <div class="col-6 text-center">
+                        <div class="fs-3 fw-bold" style="color: #43e97b;">{{ total_completed or 0 }}</div>
+                        <div class="text-xs text-secondary">完成任务</div>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-6 text-center">
+                        <div class="fs-3 fw-bold" style="color: #4facfe;">{{ total_notes or 0 }}</div>
+                        <div class="text-xs text-secondary">学习笔记</div>
+                    </div>
+                    <div class="col-6 text-center">
+                        <div class="fs-3 fw-bold" style="color: #fa709a;">0</div>
+                        <div class="text-xs text-secondary">获得徽章</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <span><i class="bi bi-graph-up-arrow me-2"></i>本周趋势</span>
+            </div>
+            <div class="card-body">
+                <canvas id="weeklyChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const ctx = document.getElementById('weeklyChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ trend_dates | tojson }},
+            datasets: [{
+                label: '学习时长(h)',
+                data: {{ trend_durations | tojson }},
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#667eea',
+                pointRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: '#f1f5f9'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
